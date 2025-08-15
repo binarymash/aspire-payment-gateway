@@ -37,7 +37,7 @@ namespace AspirePaymentGateway.Api
         {
             //telemetry
             builder.Services
-                .AddSingleton(ActivitySourceHelper.ActivitySource)
+                //.AddSingleton(ActivitySource)
                 .AddSingleton<BusinessMetrics>()
                     .AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(BusinessMetrics.Name));
 

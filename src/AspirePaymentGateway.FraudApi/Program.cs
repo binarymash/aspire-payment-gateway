@@ -34,6 +34,9 @@ app.MapOpenApiForDevelopment("/scalar/v1");
 // Map endpoints
 
 app.MapPost("/screening", (ScreeningHandler handler, ScreeningRequest request) => handler.Handle(request))
-    .RequireAuthorization("ScreenPayment");
+#if KEYCLOAK
+    .RequireAuthorization("ScreenPayment")
+#endif
+    ;
 
 await app.RunAsync();

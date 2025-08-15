@@ -1,6 +1,8 @@
 #if AWS
 using AspirePaymentGateway.AppHost.Aws;
-#elif AZURE
+#endif
+
+#if AZURE
 using AspirePaymentGateway.AppHost.Azure;
 #endif
 
@@ -8,10 +10,13 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 #if AWS
 (var awsConfig, var dynamoDb) = builder.AddAwsResources();
-#elif AZURE
+#endif
+
+#if AZURE
 var paymentsCosmosContainer = builder.AddAzureResources();
 #endif
 
+#if KEYCLOAK
 var keycloakUser = builder.AddParameter("keycloak-admin-username");
 var keycloakPassword = builder.AddParameter("keycloak-admin-password", secret: true);
 var keycloak = builder.AddKeycloak("keycloak", port: 8080, adminUsername: keycloakUser, adminPassword: keycloakPassword)
@@ -21,24 +26,36 @@ var keycloak = builder.AddKeycloak("keycloak", port: 8080, adminUsername: keyclo
 
 keycloakUser.WithParentRelationship(keycloak);
 keycloakPassword.WithParentRelationship(keycloak);
+#endif
 
 var fraudApi = builder.AddProject<Projects.AspirePaymentGateway_FraudApi>("fraud-api")
+#if KEYCLOAK
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+#endif
+    ;
 
 var mockBank = builder.AddProject<Projects.AspirePaymentGateway_MockBankApi>("mock-bank-api")
+#if KEYCLOAK
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+#endif
+    .WithReplicas(3)
+    ;
 
 builder.AddProject<Projects.AspirePaymentGateway_Api>("payment-gateway")
 #if AWS
     .WithAwsDependencies(awsConfig, dynamoDb)
-#elif AZURE
+#endif
+#if AZURE
     .WithAzureDependencies(paymentsCosmosContainer)
 #endif
     .WithReference(mockBank)
     .WithReference(fraudApi)
+#if KEYCLOAK
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+#endif
+    ;
 
 await builder.Build().RunAsync();

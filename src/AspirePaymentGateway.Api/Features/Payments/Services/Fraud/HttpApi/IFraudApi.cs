@@ -2,7 +2,9 @@
 
 namespace AspirePaymentGateway.Api.Features.Payments.Services.Fraud.HttpApi;
 
+#if KEYCLOAK
 [Headers("Authorization: Bearer")]
+#endif 
 public interface IFraudApi
 {
     [Post("/screening")]

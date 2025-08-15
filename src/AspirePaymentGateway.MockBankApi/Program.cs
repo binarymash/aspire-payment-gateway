@@ -29,9 +29,11 @@ app.MapDefaultEndpoints();
 app.MapOpenApiForDevelopment("/scalar/v1");
 
 app.MapPost("/authorisation", (Contracts.AuthorisationRequest request, AuthorisationHandler handler) => handler.Handle(request))
+#if KEYCLOAK
+    .RequireAuthorization("PaymentCapture")
+#endif
     .WithDisplayName("Capture Payment")
-    .WithDescription("Returns mocked responses for payment capture")
-    .RequireAuthorization("PaymentCapture");
+    .WithDescription("Returns mocked responses for payment capture");
 
 app.UseHttpsRedirection();
 
